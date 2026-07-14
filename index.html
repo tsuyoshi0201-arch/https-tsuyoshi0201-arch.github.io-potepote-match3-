@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ぽてぽてマッチ3</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Hiragino Maru Gothic Pro', 'BIZ UDPGothic', sans-serif;
+  background: linear-gradient(160deg, #1a3a0a 0%, #2d5016 50%, #1a2f0a 100%);
+  min-height: 100vh;
+  color: #E8F5E9;
+  overflow-x: hidden;
+  position: relative;
+  user-select: none;
+}
+
+body::before {
+  content: '🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃🌲🌿🌲🍃';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  font-size: 28px;
+  word-break: break-all;
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.screen {
+  position: relative;
+  z-index: 1;
+  display: none;
+  min-height: 100vh;
+}
+.screen.active { display: flex; flex-direction: column; }
+
+/* TITLE SCREEN */
+#title-screen {
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  gap: 20px;
+}
+
+.title-logo { text-align: center; }
+
+.title-logo img {
+  width: 100px;
+  height: 100px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.title-logo h1 {
+  font-size: 1.5rem;
+  color: #A5D6A7;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  margin-top: 12px;
+  letter-spacing: 0.05em;
+}
+
+.difficulty-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 340px;
+}
+
+.diff-btn {
+  position: relative;
+  background: rgba(45, 80, 22, 0.8);
+  border: 2px solid #4CAF50;
+  border-radius: 12px;
+  padding: 16px 8px;
+  color: #E8F5E9;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.diff-clear-badge {
+  position: absolute;
+  top: 6px; right: 6px;
+  background: #4caf50;
+  border-radius: 20px;
+  font-size: 10px;
+  padding: 2px 6px;
+  color: #fff;
+}
+
+.diff-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  background: rgba(76, 175, 80, 0.4);
+}
+
+.diff-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: #666;
+}
+
+.diff-btn .diff-name {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #A5D6A7;
+  display: block;
+}
+
+.diff-btn .diff-info {
+  font-size: 0.7rem;
+  color: #81C784;
+  margin-top: 4px;
+  display: block;
+}
+
+.how-to-btn {
+  background: rgba(255,213,79,0.2);
+  border: 2px solid rgba(255,213,79,0.5);
+  color: #FFD54F;
+  border-radius: 12px;
+  padding: 10px 24px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.how-to-btn:active { opacity: 0.7; }
+
+.diff-btn .diff-badge {
+  font-size: 0.65rem;
+  color: #FFD54F;
+  margin-top: 4px;
+  display: block;
+}
+
+/* GAME SCREEN */
+#game-screen { align-items: center; padding: 12px; gap: 10px; }
+
+.hud {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(20, 40, 10, 0.6);
+  border: 1px solid rgba(165,214,167,0.3);
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+
+.hud-item { text-align: center; }
+.hud-item .hud-label { font-size: 0.65rem; color: #81C784; display: block; }
+.hud-item .hud-value { font-size: 1.1rem; font-weight: bold; color: #E8F5E9; }
+
+.back-btn {
+  background: rgba(45, 80, 22, 0.8);
+  border: 1px solid #4CAF50;
+  border-radius: 8px;
+  color: #E8F5E9;
+  font-size: 0.75rem;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 3px;
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 1 / 1;
+  background: rgba(10, 25, 5, 0.5);
+  border: 2px solid rgba(165,214,167,0.35);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(45, 80, 22, 0.5);
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: transform 0.12s, background 0.15s;
+  position: relative;
+}
+
+.cell.selected {
+  background: rgba(255, 213, 79, 0.35);
+  box-shadow: 0 0 8px rgba(255,213,79,0.5);
+  transform: scale(0.92);
+}
+
+.cell.matched {
+  animation: pop 0.25s ease-out forwards;
+}
+
+@keyframes pop {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.2); opacity: 0; }
+}
+
+.cell.falling {
+  animation: none;
+}
+
+.cell img.pote-piece {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 4px rgba(255,213,79,0.7));
+}
+
+.cell img.item-piece {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+}
+
+.cell img.devil-piece {
+  filter: drop-shadow(0 0 5px rgba(255,60,60,0.85));
+}
+
+.devil-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  font-size: 0.7rem;
+}
+
+.cell.frozen {
+  background: rgba(120, 200, 255, 0.35);
+  box-shadow: inset 0 0 10px rgba(180,230,255,0.6);
+}
+
+.ice-overlay {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.75rem;
+}
+
+.cell.locked {
+  background: rgba(15, 15, 15, 0.6);
+}
+
+.cell.locked > *:not(.lock-overlay) {
+  opacity: 0.35;
+}
+
+.lock-overlay {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.75rem;
+}
+
+#toast {
+  display: none;
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20,20,20,0.92);
+  color: #FFD54F;
+  padding: 10px 18px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  z-index: 200;
+  max-width: 88%;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+}
+
+/* RESULT SCREEN */
+#result-screen {
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  gap: 20px;
+  text-align: center;
+}
+
+.result-char img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+}
+
+.result-title {
+  font-size: 1.4rem;
+  font-weight: bold;
+  color: #A5D6A7;
+}
+
+.result-score {
+  font-size: 1rem;
+  color: #E8F5E9;
+}
+
+.result-btns {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.action-btn {
+  background: rgba(45, 80, 22, 0.9);
+  border: 2px solid #4CAF50;
+  border-radius: 10px;
+  color: #E8F5E9;
+  padding: 12px 20px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.action-btn:active { transform: scale(0.95); }
+</style>
+</head>
+<body>
+
+<div id="title-screen" class="screen active">
+  <div class="title-logo">
+    <img src="images/potepote.png" alt="ぽてぽて" onerror="this.style.display='none'">
+    <h1>ぽてぽてマッチ3</h1>
+  </div>
+  <div class="difficulty-grid">
+    <button class="diff-btn" data-diff="easy">
+      <span class="diff-clear-badge" id="clear-easy" style="display:none;">✅ クリア</span>
+      <span class="diff-name">甘口</span>
+      <span class="diff-info" id="info-easy"></span>
+    </button>
+    <button class="diff-btn" data-diff="medium">
+      <span class="diff-clear-badge" id="clear-medium" style="display:none;">✅ クリア</span>
+      <span class="diff-name">中辛</span>
+      <span class="diff-info" id="info-medium"></span>
+    </button>
+    <button class="diff-btn" data-diff="hard">
+      <span class="diff-clear-badge" id="clear-hard" style="display:none;">✅ クリア</span>
+      <span class="diff-name">辛口</span>
+      <span class="diff-info" id="info-hard"></span>
+    </button>
+    <button class="diff-btn" id="btn-extreme" data-diff="extreme">
+      <span class="diff-clear-badge" id="clear-extreme" style="display:none;">✅ クリア</span>
+      <span class="diff-name">大辛</span>
+      <span class="diff-info" id="info-extreme"></span>
+      <span class="diff-badge" id="badge-extreme">🔒 甘口・中辛・辛口クリアで解放</span>
+    </button>
+  </div>
+  <button class="how-to-btn" onclick="document.getElementById('how-to-modal').style.display='flex'">❓ あそびかた</button>
+</div>
+
+<!-- HOW TO PLAY MODAL -->
+<div id="how-to-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:linear-gradient(160deg,#1a3a0a,#2d5016);border:2px solid #4CAF50;border-radius:16px;padding:24px 20px;max-width:400px;width:100%;max-height:85vh;overflow-y:auto;color:#E8F5E9;font-family:'Hiragino Maru Gothic Pro','BIZ UDPGothic',sans-serif;position:relative;">
+    <button onclick="document.getElementById('how-to-modal').style.display='none'" style="position:absolute;top:12px;right:12px;background:rgba(255,255,255,0.1);border:none;color:#E8F5E9;font-size:1.2rem;width:32px;height:32px;border-radius:50%;cursor:pointer;">✕</button>
+    <div style="font-size:1.2rem;font-weight:bold;color:#A5D6A7;margin-bottom:16px;text-align:center;">❓ あそびかた</div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.9rem;font-weight:bold;color:#FFD54F;margin-bottom:6px;">🎯 目的</div>
+      <div style="font-size:0.82rem;line-height:1.7;">同じ絵柄を3つ以上そろえて消し、目標スコアに手数以内で到達しよう！</div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.9rem;font-weight:bold;color:#FFD54F;margin-bottom:6px;">🖐️ 操作方法</div>
+      <div style="font-size:0.82rem;line-height:1.8;">
+        <div style="margin-bottom:4px;">① 入れかえたいマスをタップ</div>
+        <div>② となりのマスをタップすると入れかわる（3つ以上そろわないと元に戻ります）</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.9rem;font-weight:bold;color:#FFD54F;margin-bottom:6px;">✨ ぽてぽて特別駒</div>
+      <div style="font-size:0.82rem;line-height:1.7;">4つ以上まとめてそろえると、その場所に<strong style="color:#A5D6A7;">ぽてぽて</strong>が出現！ぽてぽてを入れかえると、たて・よこ1列をまとめて消せます。</div>
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <div style="font-size:0.9rem;font-weight:bold;color:#FFD54F;margin-bottom:6px;">😈 イタズラモード</div>
+      <div style="font-size:0.82rem;line-height:1.8;">
+        <div style="margin-bottom:6px;">・まれに<strong style="color:#FF8A80;">デビルぽてぽて</strong>が特別駒として出現。入れかえると列は消せず<strong style="color:#FF8A80;">スコアがマイナス</strong>されます</div>
+        <div style="margin-bottom:6px;">・❄️<strong style="color:#A5D6A7;">こおったマス</strong>は2回そろえないと消えません</div>
+        <div>・🔒<strong style="color:#A5D6A7;">うごかせないマス</strong>は数手のあいだ入れかえできません</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:20px;">
+      <div style="font-size:0.9rem;font-weight:bold;color:#FFD54F;margin-bottom:6px;">🔒 難易度解放</div>
+      <div style="font-size:0.82rem;line-height:1.8;">
+        <div>・甘口・中辛・辛口は最初から遊べます</div>
+        <div>・大辛は甘口・中辛・辛口をすべてクリアで解放</div>
+      </div>
+    </div>
+
+    <button onclick="document.getElementById('how-to-modal').style.display='none'" style="width:100%;background:rgba(76,175,80,0.5);border:2px solid #4CAF50;border-radius:12px;color:#E8F5E9;padding:12px;font-size:1rem;font-family:inherit;cursor:pointer;">とじる</button>
+  </div>
+</div>
+
+<div id="game-screen" class="screen">
+  <div class="hud">
+    <button class="back-btn" id="btn-back">← もどる</button>
+    <div class="hud-item">
+      <span class="hud-label">スコア</span>
+      <span class="hud-value" id="hud-score">0</span>
+      <span class="hud-label">/ <span id="hud-target">0</span></span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">のこり手数</span>
+      <span class="hud-value" id="hud-moves">0</span>
+    </div>
+  </div>
+  <div id="board"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="result-screen" class="screen">
+  <div class="result-char">
+    <img src="images/chara_happy.png" alt="ぽてぽて" id="result-img" onerror="this.style.display='none'">
+  </div>
+  <div class="result-title" id="result-title"></div>
+  <div class="result-score" id="result-score"></div>
+  <div class="result-btns">
+    <button class="action-btn" id="btn-retry">もう一度</button>
+    <button class="action-btn" id="btn-title">タイトルへ</button>
+  </div>
+</div>
+
+<script>
+const LS_KEY = 'potepote-match3-progress';
+const SIZE = 8;
+const ITEMS = ['images/items/item_nut.png', 'images/items/item_fish.png', 'images/items/item_flower.png', 'images/items/item_mushroom.png'];
+const ITEM_FALLBACK = {
+  'images/items/item_nut.png': '🌰',
+  'images/items/item_fish.png': '🐟',
+  'images/items/item_flower.png': '🌸',
+  'images/items/item_mushroom.png': '🍄'
+};
+const POTE = 'pote';
+const DEVIL = 'devil';
+
+const DIFFICULTIES = {
+  easy:    { label: '甘口', target: 1000, moves: 20, devilChance: 0.10, devilPenalty: 150, itazuraInterval: 5 },
+  medium:  { label: '中辛', target: 2000, moves: 18, devilChance: 0.20, devilPenalty: 165, itazuraInterval: 4 },
+  hard:    { label: '辛口', target: 3500, moves: 16, devilChance: 0.30, devilPenalty: 180, itazuraInterval: 3 },
+  extreme: { label: '大辛', target: 5000, moves: 14, devilChance: 0.40, devilPenalty: 200, itazuraInterval: 2 }
+};
+
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); }
+  catch (e) { return {}; }
+}
+function saveProgress(p) { localStorage.setItem(LS_KEY, JSON.stringify(p)); }
+
+let progress = loadProgress();
+
+function refreshTitleScreen() {
+  Object.keys(DIFFICULTIES).forEach(key => {
+    const d = DIFFICULTIES[key];
+    const el = document.getElementById('info-' + key);
+    el.textContent = `目標${d.target}点 / ${d.moves}手`;
+    const clearBadge = document.getElementById('clear-' + key);
+    clearBadge.style.display = progress[key] ? 'block' : 'none';
+  });
+  const cleared = progress.easy && progress.medium && progress.hard;
+  const btnExtreme = document.getElementById('btn-extreme');
+  const badge = document.getElementById('badge-extreme');
+  btnExtreme.disabled = !cleared;
+  badge.style.display = cleared ? 'none' : 'block';
+}
+refreshTitleScreen();
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+let board = [];
+let frozen = [];
+let locked = [];
+let currentDiff = null;
+let score = 0;
+let movesLeft = 0;
+let moveCounter = 0;
+let selectedCell = null;
+let busy = false;
+let toastTimer = null;
+
+function randomItem() {
+  return ITEMS[Math.floor(Math.random() * ITEMS.length)];
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 1800);
+}
+
+function createBoardNoMatches() {
+  const b = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      let val;
+      do {
+        val = randomItem();
+      } while (
+        (c >= 2 && row[c-1] === val && row[c-2] === val) ||
+        (r >= 2 && b[r-1][c] === val && b[r-2][c] === val)
+      );
+      row.push(val);
+    }
+    b.push(row);
+  }
+  return b;
+}
+
+function startGame(diffKey) {
+  currentDiff = diffKey;
+  const d = DIFFICULTIES[diffKey];
+  score = 0;
+  movesLeft = d.moves;
+  moveCounter = 0;
+  selectedCell = null;
+  busy = false;
+  board = createBoardNoMatches();
+  frozen = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+  locked = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+  document.getElementById('hud-target').textContent = d.target;
+  updateHud();
+  renderBoard();
+  showScreen('game-screen');
+}
+
+function updateHud() {
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-moves').textContent = movesLeft;
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      const val = board[r][c];
+      if (val === POTE) {
+        const img = document.createElement('img');
+        img.className = 'pote-piece';
+        img.src = 'images/potepote.png';
+        img.onerror = () => { cell.textContent = '🟡'; };
+        cell.appendChild(img);
+      } else if (val === DEVIL) {
+        const img = document.createElement('img');
+        img.className = 'pote-piece devil-piece';
+        img.src = 'images/lose.png';
+        img.onerror = () => { cell.textContent = '😈'; img.remove(); };
+        cell.appendChild(img);
+        const badge = document.createElement('span');
+        badge.className = 'devil-badge';
+        badge.textContent = '😈';
+        cell.appendChild(badge);
+      } else if (val) {
+        const img = document.createElement('img');
+        img.className = 'item-piece';
+        img.src = val;
+        img.onerror = () => { cell.textContent = ITEM_FALLBACK[val] || ''; img.remove(); };
+        cell.appendChild(img);
+      }
+      if (frozen[r][c]) {
+        cell.classList.add('frozen');
+        const ice = document.createElement('span');
+        ice.className = 'ice-overlay';
+        ice.textContent = '❄️';
+        cell.appendChild(ice);
+      }
+      if (locked[r][c] > 0) {
+        cell.classList.add('locked');
+        const lock = document.createElement('span');
+        lock.className = 'lock-overlay';
+        lock.textContent = '🔒';
+        cell.appendChild(lock);
+      }
+      cell.addEventListener('click', onCellClick);
+      boardEl.appendChild(cell);
+    }
+  }
+}
+
+function onCellClick(e) {
+  if (busy) return;
+  const r = parseInt(e.currentTarget.dataset.r);
+  const c = parseInt(e.currentTarget.dataset.c);
+
+  if (locked[r][c] > 0) {
+    showToast('うごかせないよ〜');
+    return;
+  }
+
+  if (!selectedCell) {
+    selectedCell = { r, c };
+    e.currentTarget.classList.add('selected');
+    return;
+  }
+
+  const prev = selectedCell;
+  const prevEl = cellEl(prev.r, prev.c);
+  if (prevEl) prevEl.classList.remove('selected');
+
+  if (prev.r === r && prev.c === c) {
+    selectedCell = null;
+    return;
+  }
+
+  const isAdjacent = (Math.abs(prev.r - r) === 1 && prev.c === c) ||
+                      (Math.abs(prev.c - c) === 1 && prev.r === r);
+
+  if (!isAdjacent) {
+    selectedCell = { r, c };
+    e.currentTarget.classList.add('selected');
+    return;
+  }
+
+  selectedCell = null;
+  attemptSwap(prev, { r, c });
+}
+
+function cellEl(r, c) {
+  return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+}
+
+function swapValues(a, b) {
+  const tmp = board[a.r][a.c];
+  board[a.r][a.c] = board[b.r][b.c];
+  board[b.r][b.c] = tmp;
+}
+
+function attemptSwap(a, b) {
+  busy = true;
+  const involvesDevil = board[a.r][a.c] === DEVIL || board[b.r][b.c] === DEVIL;
+  const involvesPote = board[a.r][a.c] === POTE || board[b.r][b.c] === POTE;
+
+  swapValues(a, b);
+
+  if (involvesDevil) {
+    renderBoard();
+    movesLeft--;
+    updateHud();
+    const pos = board[a.r][a.c] === DEVIL ? a : b;
+    setTimeout(() => triggerDevilPenalty(pos), 150);
+    return;
+  }
+
+  if (involvesPote) {
+    renderBoard();
+    movesLeft--;
+    updateHud();
+    setTimeout(() => {
+      triggerPoteBlast(board[a.r][a.c] === POTE ? a : b);
+    }, 150);
+    return;
+  }
+
+  const matches = findMatches();
+  if (matches.length === 0) {
+    swapValues(a, b);
+    renderBoard();
+    busy = false;
+    return;
+  }
+
+  renderBoard();
+  movesLeft--;
+  updateHud();
+  setTimeout(() => resolveMatches(), 150);
+}
+
+function triggerPoteBlast(pos) {
+  const cleared = new Set();
+  for (let c = 0; c < SIZE; c++) cleared.add(pos.r + ',' + c);
+  for (let r = 0; r < SIZE; r++) cleared.add(r + ',' + pos.c);
+  clearCells(cleared, 30);
+  setTimeout(() => { dropAndRefill(); setTimeout(() => cascadeCheck(), 200); }, 200);
+}
+
+function triggerDevilPenalty(pos) {
+  const penalty = DIFFICULTIES[currentDiff].devilPenalty;
+  score = Math.max(0, score - penalty);
+  board[pos.r][pos.c] = randomItem();
+  frozen[pos.r][pos.c] = false;
+  locked[pos.r][pos.c] = 0;
+  renderBoard();
+  updateHud();
+  showToast(`えへへ、イジワルしちゃうよ〜 スコア-${penalty}！`);
+  busy = false;
+  checkGameEnd();
+}
+
+function findMatches() {
+  const matched = new Set();
+
+  for (let r = 0; r < SIZE; r++) {
+    let runStart = 0;
+    for (let c = 1; c <= SIZE; c++) {
+      const same = c < SIZE && board[r][c] !== POTE && board[r][c] === board[r][runStart];
+      if (!same) {
+        const runLen = c - runStart;
+        if (runLen >= 3 && board[r][runStart] !== POTE && board[r][runStart]) {
+          for (let k = runStart; k < c; k++) matched.add(r + ',' + k);
+        }
+        runStart = c;
+      }
+    }
+  }
+
+  for (let c = 0; c < SIZE; c++) {
+    let runStart = 0;
+    for (let r = 1; r <= SIZE; r++) {
+      const same = r < SIZE && board[r][c] !== POTE && board[r][c] === board[runStart][c];
+      if (!same) {
+        const runLen = r - runStart;
+        if (runLen >= 3 && board[runStart][c] !== POTE && board[runStart][c]) {
+          for (let k = runStart; k < r; k++) matched.add(k + ',' + c);
+        }
+        runStart = r;
+      }
+    }
+  }
+
+  return Array.from(matched);
+}
+
+function findMatchGroups() {
+  // returns array of arrays (each a run of 3+) to know where to spawn pote
+  const groups = [];
+  for (let r = 0; r < SIZE; r++) {
+    let runStart = 0;
+    for (let c = 1; c <= SIZE; c++) {
+      const same = c < SIZE && board[r][c] !== POTE && board[r][c] === board[r][runStart];
+      if (!same) {
+        const runLen = c - runStart;
+        if (runLen >= 3 && board[r][runStart] !== POTE && board[r][runStart]) {
+          const g = [];
+          for (let k = runStart; k < c; k++) g.push({ r, c: k });
+          groups.push(g);
+        }
+        runStart = c;
+      }
+    }
+  }
+  for (let c = 0; c < SIZE; c++) {
+    let runStart = 0;
+    for (let r = 1; r <= SIZE; r++) {
+      const same = r < SIZE && board[r][c] !== POTE && board[r][c] === board[runStart][c];
+      if (!same) {
+        const runLen = r - runStart;
+        if (runLen >= 3 && board[runStart][c] !== POTE && board[runStart][c]) {
+          const g = [];
+          for (let k = runStart; k < r; k++) g.push({ r: k, c });
+          groups.push(g);
+        }
+        runStart = r;
+      }
+    }
+  }
+  return groups;
+}
+
+function clearCells(posSet, pointsPerCell) {
+  let gained = 0;
+  posSet.forEach(key => {
+    const [r, c] = key.split(',').map(Number);
+    if (!board[r][c]) return;
+    if (frozen[r][c]) {
+      frozen[r][c] = false;
+      return;
+    }
+    const el = cellEl(r, c);
+    if (el) el.classList.add('matched');
+    gained += pointsPerCell;
+    board[r][c] = null;
+    locked[r][c] = 0;
+  });
+  score += gained;
+  updateHud();
+}
+
+function resolveMatches() {
+  const groups = findMatchGroups();
+  if (groups.length === 0) {
+    busy = false;
+    checkGameEnd();
+    return;
+  }
+
+  const posSet = new Set();
+  const specialSpawns = [];
+  const d = DIFFICULTIES[currentDiff];
+  groups.forEach(g => {
+    g.forEach(p => posSet.add(p.r + ',' + p.c));
+    if (g.length >= 4) {
+      const mid = g[Math.floor(g.length / 2)];
+      const isDevil = Math.random() < (d.devilChance || 0);
+      specialSpawns.push({ pos: mid, type: isDevil ? DEVIL : POTE });
+    }
+  });
+
+  const pointsPerCell = 10;
+  clearCells(posSet, pointsPerCell);
+
+  setTimeout(() => {
+    specialSpawns.forEach(s => {
+      board[s.pos.r][s.pos.c] = s.type;
+      frozen[s.pos.r][s.pos.c] = false;
+      locked[s.pos.r][s.pos.c] = 0;
+    });
+    dropAndRefill();
+    setTimeout(() => cascadeCheck(), 200);
+  }, 200);
+}
+
+function dropAndRefill() {
+  for (let c = 0; c < SIZE; c++) {
+    let writeRow = SIZE - 1;
+    for (let r = SIZE - 1; r >= 0; r--) {
+      if (board[r][c] !== null) {
+        board[writeRow][c] = board[r][c];
+        frozen[writeRow][c] = frozen[r][c];
+        locked[writeRow][c] = locked[r][c];
+        if (writeRow !== r) {
+          board[r][c] = null;
+          frozen[r][c] = false;
+          locked[r][c] = 0;
+        }
+        writeRow--;
+      }
+    }
+    for (let r = writeRow; r >= 0; r--) {
+      board[r][c] = randomItem();
+      frozen[r][c] = false;
+      locked[r][c] = 0;
+    }
+  }
+  renderBoard();
+}
+
+function cascadeCheck() {
+  const groups = findMatchGroups();
+  if (groups.length > 0) {
+    resolveMatches();
+  } else {
+    busy = false;
+    checkGameEnd();
+  }
+}
+
+function checkGameEnd() {
+  const d = DIFFICULTIES[currentDiff];
+  if (score >= d.target) {
+    endGame(true);
+    return;
+  }
+  if (movesLeft <= 0) {
+    endGame(false);
+    return;
+  }
+  tickItazura();
+}
+
+function tickItazura() {
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (locked[r][c] > 0) locked[r][c]--;
+    }
+  }
+  moveCounter++;
+  const d = DIFFICULTIES[currentDiff];
+  if (d.itazuraInterval && moveCounter % d.itazuraInterval === 0) {
+    applyRandomItazura();
+  }
+  renderBoard();
+}
+
+function applyRandomItazura() {
+  const candidates = [];
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const v = board[r][c];
+      if (v && v !== POTE && v !== DEVIL && !frozen[r][c] && locked[r][c] === 0) {
+        candidates.push({ r, c });
+      }
+    }
+  }
+  if (candidates.length === 0) return;
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  if (Math.random() < 0.5) {
+    frozen[pick.r][pick.c] = true;
+    showToast('えへへ、イジワルしちゃうよ〜 こおったマスが出現！');
+  } else {
+    locked[pick.r][pick.c] = 3;
+    showToast('えへへ、イジワルしちゃうよ〜 うごかせないマスが出現！');
+  }
+}
+
+function endGame(won) {
+  if (won) {
+    progress[currentDiff] = true;
+    saveProgress(progress);
+  }
+  document.getElementById('result-img').src = won ? 'images/chara_happy.png' : 'images/chara_sad.png';
+  document.getElementById('result-title').textContent = won ? 'クリア！' : 'また挑戦してね';
+  document.getElementById('result-score').textContent = `スコア ${score} / 目標 ${DIFFICULTIES[currentDiff].target}`;
+  showScreen('result-screen');
+}
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    startGame(btn.dataset.diff);
+  });
+});
+
+document.getElementById('btn-back').addEventListener('click', () => {
+  refreshTitleScreen();
+  showScreen('title-screen');
+});
+
+document.getElementById('btn-retry').addEventListener('click', () => {
+  startGame(currentDiff);
+});
+
+document.getElementById('btn-title').addEventListener('click', () => {
+  refreshTitleScreen();
+  showScreen('title-screen');
+});
+</script>
+</body>
+</html>
